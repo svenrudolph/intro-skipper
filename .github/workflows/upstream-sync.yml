@@ -23,7 +23,9 @@ jobs:
     if: ${{ github.repository != 'intro-skipper/intro-skipper' }}
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      # Creating the pull request needs "Allow GitHub Actions to create and approve pull requests"
+      # in the repository settings, or a SYNC_TOKEN secret (fine-grained PAT, pull requests: write).
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
       UPSTREAM_OWNER: intro-skipper
       UPSTREAM_BRANCH: "12.0"
       BASE: riven

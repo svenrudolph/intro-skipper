@@ -50,8 +50,18 @@ jobs:
           sed -i "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${VERSION}</AssemblyVersion>|" IntroSkipper/IntroSkipper.csproj
           sed -i "s|<FileVersion>.*</FileVersion>|<FileVersion>${VERSION}</FileVersion>|" IntroSkipper/IntroSkipper.csproj
 
+      - name: Install jellyfin-ffmpeg
+        run: |
+          sudo apt update
+          . /etc/os-release
+          deb="jellyfin-ffmpeg8_8.1.3-1-${VERSION_CODENAME}_amd64.deb"
+          curl -fsSLO "https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-1/${deb}"
+          sudo apt install -y "./${deb}"
+          sudo ln -s /usr/lib/jellyfin-ffmpeg/ffmpeg /usr/local/bin/ffmpeg
+          sudo ln -s /usr/lib/jellyfin-ffmpeg/ffprobe /usr/local/bin/ffprobe
+
       - name: Test
-        run: dotnet test --no-restore -p:DefineConstants=SKIP_FFMPEG_TESTS
+        run: dotnet test --no-restore
 
       - name: Build
         run: dotnet build --configuration Release --no-restore
