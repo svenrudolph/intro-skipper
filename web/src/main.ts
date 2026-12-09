@@ -18,6 +18,7 @@ import { ffmpegTab } from "./tabs/ffmpeg.ts";
 import { timestampsTab } from "./tabs/timestamps-browser.ts";
 import { toolsTab } from "./tabs/tools.ts";
 import { informationTab } from "./tabs/information.ts";
+import { rivenTab } from "./tabs/riven.ts";
 
 const tabs: readonly Tab[] = [
     generalTab,
@@ -27,6 +28,7 @@ const tabs: readonly Tab[] = [
     chaptersTab,
     tracksTab,
     ffmpegTab,
+    rivenTab,
     timestampsTab,
     toolsTab,
     informationTab,

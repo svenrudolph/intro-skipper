@@ -364,6 +364,15 @@ public sealed class TestSeasonReanalysisReset : IDisposable
         Assert.Equal(EpisodeState.NotAnalyzed, reopened.Single().GetAnalyzed(AnalysisMode.Introduction));
     }
 
+    // Fork: a probed .strm episode is a link; regular passes leave it to the Riven path.
+    [Fact]
+    public async Task VerifyQueueAsync_SkipsStrmEpisodes()
+    {
+        using var fixture = new VerifyQueueFixture(new PluginConfiguration(), extension: ".strm");
+
+        Assert.Empty(await fixture.VerifyAsync(ffmpegValid: true));
+    }
+
     // The record's hash matches directly with Chromaprint available and through the
     // availability fallback without it; a changed file must win over both.
     [Theory]
@@ -1723,11 +1732,11 @@ public sealed class TestSeasonReanalysisReset : IDisposable
         private readonly Episode _episode;
         private readonly List<string> _sidecars = [];
 
-        public VerifyQueueFixture(PluginConfiguration config, long fileVersion = 0, ChapterInfo[]? chapters = null, int episodeCount = 1)
+        public VerifyQueueFixture(PluginConfiguration config, long fileVersion = 0, ChapterInfo[]? chapters = null, int episodeCount = 1, string extension = ".mkv")
         {
             _scope = EntrypointTestHelpers.CreatePluginScope(config, chapters ?? []);
             EpisodeIds = [.. Enumerable.Range(0, episodeCount).Select(_ => Guid.NewGuid())];
-            _mediaPaths = [.. EpisodeIds.Select(_ => DatabaseTestHelpers.CreateTempDbPath(Guid.NewGuid().ToString("N") + ".mkv"))];
+            _mediaPaths = [.. EpisodeIds.Select(_ => DatabaseTestHelpers.CreateTempDbPath(Guid.NewGuid().ToString("N") + extension))];
             var seriesId = Guid.NewGuid();
             Episode[] episodes = [.. EpisodeIds.Select((id, index) =>
             {
