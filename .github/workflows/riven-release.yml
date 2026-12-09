@@ -1,0 +1,108 @@
+name: "Riven Release"
+
+# Fork release: builds the plugin, publishes it as a GitHub release of this fork and adds it to
+# the manifest on the orphan branch "manifest". No signing, nothing leaves this repository.
+# Jellyfin repository URL: https://raw.githubusercontent.com/<owner>/intro-skipper/manifest/manifest.json
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build the archive and manifest only; publish nothing"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: riven-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+        env:
+          RestorePackagesWithLockFile: 'true'
+
+      - name: Compute fork version
+        run: |
+          # 12.0.8.0 is upstream's release; the fork counts its own releases in the fourth part.
+          BASE="${FILE_VERSION%.*}"
+          LAST=$(git tag --list "riven/v${BASE}.*" | sed "s|riven/v${BASE}\.||" | sort -n | tail -1)
+          VERSION="${BASE}.$(( ${LAST:-0} + 1 ))"
+          JELLYFIN=$(sed -n 's|.*<PackageReference Include="Jellyfin\.Model" Version="\([^"-]*\)[^"]*".*|\1|p;T;q' IntroSkipper/IntroSkipper.csproj)
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "TARGET_ABI=${JELLYFIN}.0" >> "$GITHUB_ENV"
+          echo "Fork version ${VERSION} for Jellyfin ${JELLYFIN}"
+
+      - name: Embed version info
+        run: |
+          sed -i "s/string\.Empty/\"${GITHUB_SHA}\"/g" IntroSkipper/Helper/Commit.cs
+          sed -i "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${VERSION}</AssemblyVersion>|" IntroSkipper/IntroSkipper.csproj
+          sed -i "s|<FileVersion>.*</FileVersion>|<FileVersion>${VERSION}</FileVersion>|" IntroSkipper/IntroSkipper.csproj
+
+      - name: Test
+        run: dotnet test --no-restore -p:DefineConstants=SKIP_FFMPEG_TESTS
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Create archive
+        run: zip -j "intro-skipper-riven-v${VERSION}.zip" "IntroSkipper/bin/Release/${DOTNET_TFM}/IntroSkipper.dll"
+
+      - name: Build manifest
+        run: |
+          git fetch origin manifest:manifest 2>/dev/null && git show manifest:manifest.json > current-manifest.json || true
+          python3 tools/riven/make_manifest.py \
+            --zip "intro-skipper-riven-v${VERSION}.zip" \
+            --version "${VERSION}" \
+            --target-abi "${TARGET_ABI}" \
+            --source-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/riven/v${VERSION}/intro-skipper-riven-v${VERSION}.zip" \
+            --changelog "Fork build of ${GITHUB_SHA::7}: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}" \
+            --manifest current-manifest.json \
+            --output manifest.json
+          cat manifest.json
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: intro-skipper-riven-v${{ env.VERSION }}
+          path: |
+            intro-skipper-riven-v${{ env.VERSION }}.zip
+            manifest.json
+          if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "riven/v${VERSION}" "intro-skipper-riven-v${VERSION}.zip" \
+            --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --title "Riven v${VERSION}" --notes "Fork build of ${GITHUB_SHA}. Install through the manifest, see docs/riven.md."
+
+      - name: Publish manifest
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp manifest.json /tmp/manifest.json
+          if git show-ref --verify --quiet refs/heads/manifest; then
+            git switch manifest
+          else
+            git switch --orphan manifest
+            git rm -rf --quiet . || true
+          fi
+          cp /tmp/manifest.json manifest.json
+          git add manifest.json
+          git commit -m "manifest: riven v${VERSION}"
+          git push origin manifest

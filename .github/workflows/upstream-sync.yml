@@ -1,0 +1,62 @@
+name: "Upstream Sync"
+
+# Fetches upstream's release branch and opens a pull request into riven. Never merges: the
+# Riven path touches a few upstream files (docs/riven.md lists them), so a person reviews.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ github.repository != 'intro-skipper/intro-skipper' }}
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM: https://github.com/intro-skipper/intro-skipper.git
+      UPSTREAM_BRANCH: "12.0"
+      BASE: riven
+    steps:
+      # GITHUB_TOKEN may not push commits that change workflow files. Upstream commits often
+      # do, so a SYNC_TOKEN secret (fine-grained PAT: contents, pull requests and workflows on
+      # this repository only) is used when set. Its pull requests also start the test runs.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
+          echo "AHEAD=$(git rev-list --count "HEAD..upstream/${UPSTREAM_BRANCH}")" >> "$GITHUB_ENV"
+          echo "UPSTREAM_SHA=$(git rev-parse --short "upstream/${UPSTREAM_BRANCH}")" >> "$GITHUB_ENV"
+
+      - name: Open a pull request
+        if: ${{ env.AHEAD != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+        run: |
+          BRANCH="sync/upstream-${UPSTREAM_BRANCH}-${UPSTREAM_SHA}"
+          if gh pr list --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "A pull request for ${UPSTREAM_SHA} is already open."
+            exit 0
+          fi
+          # The branch is upstream as is; conflicts show up in the pull request, not here.
+          git push --force origin "upstream/${UPSTREAM_BRANCH}:refs/heads/${BRANCH}"
+          {
+            echo "Upstream \`${UPSTREAM_BRANCH}\` is ${AHEAD} commit(s) ahead of \`${BASE}\` (at ${UPSTREAM_SHA})."
+            echo
+            echo "Review before merging. Fork touch points: docs/riven.md. Check that no upstream workflow that signs or publishes came back (release.yml, update-spdx.yml)."
+          } > body.md
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" \
+            --title "Sync upstream ${UPSTREAM_BRANCH} (${UPSTREAM_SHA})" --body-file body.md

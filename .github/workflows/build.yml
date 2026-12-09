@@ -5,6 +5,7 @@ on:
     # Pushes run only on release branches like 12.0. Pull requests run from pull_request.
     branches:
       - '[0-9]+.[0-9]+'
+      - riven
     paths-ignore:
       - "**/README.md"
       - ".github/ISSUE_TEMPLATE/**"
@@ -107,7 +108,8 @@ jobs:
         run: zip -j "intro-skipper-v${{ env.PRERELEASE_VERSION }}.zip" IntroSkipper/bin/Debug/${{ env.DOTNET_TFM }}/IntroSkipper.dll
 
       - name: Create/replace the prerelease and upload artifacts
-        if: startsWith(github.ref_name, '10.') || startsWith(github.ref_name, '12.') # only do a preview release on 10.x/12.x branches
+        # Fork: no prereleases; releases come from riven-release.yml.
+        if: github.repository_owner == 'intro-skipper' && (startsWith(github.ref_name, '10.') || startsWith(github.ref_name, '12.'))
         run: |
           gh release delete "${{ env.MAIN_VERSION }}/prerelease" --cleanup-tag --yes || true
           gh release create "${{ env.MAIN_VERSION }}/prerelease" "intro-skipper-v${{ env.PRERELEASE_VERSION }}.zip" --prerelease --title "v${{ env.PRERELEASE_VERSION }} (${{ env.GIT_HASH }})" --notes "Automated prerelease build of commit ${{ github.sha }}." --target ${{ env.MAIN_VERSION }}
@@ -115,7 +117,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update prerelease manifest
-        if: startsWith(github.ref_name, '10.') || startsWith(github.ref_name, '12.') # only do a preview release on 10.x/12.x branches
+        # Fork: never dispatch to upstream's manifest repository.
+        if: github.repository_owner == 'intro-skipper' && (startsWith(github.ref_name, '10.') || startsWith(github.ref_name, '12.'))
         run: |
           SOURCE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${MAIN_VERSION}/prerelease/intro-skipper-v${PRERELEASE_VERSION}.zip"
           CHECKSUM=$(md5sum "intro-skipper-v${PRERELEASE_VERSION}.zip" | awk '{print $1}')
