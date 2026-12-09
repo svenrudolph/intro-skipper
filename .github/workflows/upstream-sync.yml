@@ -1,7 +1,9 @@
 name: "Upstream Sync"
 
-# Fetches upstream's release branch and opens a pull request into riven. Never merges: the
-# Riven path touches a few upstream files (docs/riven.md lists them), so a person reviews.
+# Keeps one pull request open from upstream's release branch into riven. The pull request is
+# cross-repository (head intro-skipper:12.0), so it follows upstream by itself and nothing is
+# pushed. Never merges: the Riven path touches a few upstream files (docs/riven.md lists them),
+# so a person reviews.
 
 on:
   schedule:
@@ -9,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -21,42 +23,29 @@ jobs:
     if: ${{ github.repository != 'intro-skipper/intro-skipper' }}
     runs-on: ubuntu-latest
     env:
-      UPSTREAM: https://github.com/intro-skipper/intro-skipper.git
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM_OWNER: intro-skipper
       UPSTREAM_BRANCH: "12.0"
       BASE: riven
     steps:
-      # GITHUB_TOKEN may not push commits that change workflow files. Upstream commits often
-      # do, so a SYNC_TOKEN secret (fine-grained PAT: contents, pull requests and workflows on
-      # this repository only) is used when set. Its pull requests also start the test runs.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.BASE }}
-          fetch-depth: 0
-          token: ${{ secrets.SYNC_TOKEN || github.token }}
-
-      - name: Fetch upstream
+      - name: Open the sync pull request unless one is open
         run: |
-          git remote add upstream "$UPSTREAM"
-          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
-          echo "AHEAD=$(git rev-list --count "HEAD..upstream/${UPSTREAM_BRANCH}")" >> "$GITHUB_ENV"
-          echo "UPSTREAM_SHA=$(git rev-parse --short "upstream/${UPSTREAM_BRANCH}")" >> "$GITHUB_ENV"
-
-      - name: Open a pull request
-        if: ${{ env.AHEAD != '0' }}
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
-        run: |
-          BRANCH="sync/upstream-${UPSTREAM_BRANCH}-${UPSTREAM_SHA}"
-          if gh pr list --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
-            echo "A pull request for ${UPSTREAM_SHA} is already open."
+          OPEN=$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$BASE" --state open \
+            --json number,headRefName,headRepositoryOwner \
+            --jq "map(select(.headRepositoryOwner.login == \"${UPSTREAM_OWNER}\" and .headRefName == \"${UPSTREAM_BRANCH}\")) | .[0].number // empty")
+          if [ -n "$OPEN" ]; then
+            echo "Sync pull request #${OPEN} is open and follows upstream by itself."
             exit 0
           fi
-          # The branch is upstream as is; conflicts show up in the pull request, not here.
-          git push --force origin "upstream/${UPSTREAM_BRANCH}:refs/heads/${BRANCH}"
+          AHEAD=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${UPSTREAM_OWNER}:${UPSTREAM_BRANCH}" --jq .ahead_by)
+          if [ "$AHEAD" = "0" ]; then
+            echo "riven has every upstream commit."
+            exit 0
+          fi
           {
-            echo "Upstream \`${UPSTREAM_BRANCH}\` is ${AHEAD} commit(s) ahead of \`${BASE}\` (at ${UPSTREAM_SHA})."
+            echo "Upstream \`${UPSTREAM_BRANCH}\` has ${AHEAD} commit(s) that \`${BASE}\` lacks. This pull request follows upstream until it is merged."
             echo
-            echo "Review before merging. Fork touch points: docs/riven.md. Check that no upstream workflow that signs or publishes came back (release.yml, update-spdx.yml)."
+            echo "Review before merging. Fork touch points: docs/riven.md. Upstream's release.yml (signing, manifest dispatch) is deleted in the fork: keep it deleted when it conflicts."
           } > body.md
-          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" \
-            --title "Sync upstream ${UPSTREAM_BRANCH} (${UPSTREAM_SHA})" --body-file body.md
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "${UPSTREAM_OWNER}:${UPSTREAM_BRANCH}" \
+            --title "Sync upstream ${UPSTREAM_BRANCH}" --body-file body.md
