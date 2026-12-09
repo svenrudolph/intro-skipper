@@ -115,7 +115,7 @@ internal sealed partial class FFmpegProcessRunner(ILogger logger)
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Starting ffmpeg with the following arguments: {Arguments}", string.Join(" ", info.ArgumentList));
+            _logger.LogDebug("Starting ffmpeg with the following arguments: {Arguments}", Riven.RivenSecrets.MaskAddresses(string.Join(" ", info.ArgumentList)));
         }
 
         using var process = new Process { StartInfo = info };
@@ -174,7 +174,7 @@ internal sealed partial class FFmpegProcessRunner(ILogger logger)
             // that take the capture read the exit code themselves.
             if (process.ExitCode != 0 && _logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("ffmpeg exited with code {ExitCode}: {Arguments}", process.ExitCode, string.Join(" ", info.ArgumentList));
+                _logger.LogDebug("ffmpeg exited with code {ExitCode}: {Arguments}", process.ExitCode, Riven.RivenSecrets.MaskAddresses(string.Join(" ", info.ArgumentList)));
             }
 
             return (output, process.ExitCode);

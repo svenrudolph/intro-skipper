@@ -100,6 +100,9 @@ namespace IntroSkipper
             {
                 options.Conventions.Add(new MediaSegmentsFilterConvention());
             });
+
+            // Fork: just-in-time analysis of Riven's .strm episodes (docs/riven.md).
+            Riven.RivenServices.Register(serviceCollection);
         }
     }
 }

@@ -21,7 +21,7 @@ namespace IntroSkipper.Configuration;
 /// <summary>
 /// Plugin configuration.
 /// </summary>
-public class PluginConfiguration : BasePluginConfiguration
+public partial class PluginConfiguration : BasePluginConfiguration
 {
     /// <summary>
     /// Default percentage of each episode's audio track to analyze.

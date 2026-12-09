@@ -32,8 +32,16 @@ internal static class ConfigurationReport
     public static IReadOnlyList<SettingValue> Enumerate(PluginConfiguration config)
     {
         var defaults = new PluginConfiguration();
-        return [.. SettingProperties.Select(p => new SettingValue(p.Name, Format(p.GetValue(config)), Format(p.GetValue(defaults))))];
+        return [.. SettingProperties.Select(p => new SettingValue(p.Name, Format(p.Name, p.GetValue(config)), Format(p.Name, p.GetValue(defaults))))];
     }
+
+    // Fork: an API key is never shown, and the Riven credits list names media like the lists below.
+    private static string Format(string name, object? value) => (name, value) switch
+    {
+        (_, string text) when name.EndsWith("ApiKey", StringComparison.Ordinal) => text.Length == 0 ? "(empty)" : "(set)",
+        (nameof(PluginConfiguration.RivenCreditsSeries), string text) => text.Split([',', '\n', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length.ToString(CultureInfo.InvariantCulture),
+        _ => Format(value),
+    };
 
     // Lists hold media names and paths, and the bundle is pasted into public issues, so only their size is shown.
     private static string Format(object? value) => value switch

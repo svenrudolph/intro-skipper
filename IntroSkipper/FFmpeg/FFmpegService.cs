@@ -1123,34 +1123,34 @@ internal sealed partial class FFmpegService : IFFmpegService
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Could not list the subtitle streams of {File}")]
-    private partial void LogSubtitleProbeFailed(Exception ex, string file);
+    private partial void LogSubtitleProbeFailed(Exception ex, Riven.MaskedPath file);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Subtitle stream list of {File} unusable: ffprobe exited with code {ExitCode}, output truncated at the byte cap: {Truncated}")]
-    private partial void LogSubtitleProbeUnusable(string file, int exitCode, bool truncated);
+    private partial void LogSubtitleProbeUnusable(Riven.MaskedPath file, int exitCode, bool truncated);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Could not extract the subtitle streams of {Files}")]
-    private partial void LogSubtitleRunFailed(Exception ex, string files);
+    private partial void LogSubtitleRunFailed(Exception ex, Riven.MaskedPath files);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Embedded chapter probe of {File} unusable: ffprobe exited with code {ExitCode}, output truncated at the byte cap: {Truncated}")]
-    private partial void LogEmbeddedChapterProbeUnusable(string file, int exitCode, bool truncated);
+    private partial void LogEmbeddedChapterProbeUnusable(Riven.MaskedPath file, int exitCode, bool truncated);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Could not read embedded chapters from {File}")]
-    private partial void LogEmbeddedChapterProbeFailed(Exception ex, string file);
+    private partial void LogEmbeddedChapterProbeFailed(Exception ex, Riven.MaskedPath file);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Subtitle extraction from {Files} incomplete: ffmpeg exited with code {ExitCode}, log truncated at the byte cap: {Truncated}")]
-    private partial void LogSubtitleRunUnusable(string files, int exitCode, bool truncated);
+    private partial void LogSubtitleRunUnusable(Riven.MaskedPath files, int exitCode, bool truncated);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Subtitle stream {Stream} of {File} reached the {Limit} byte cap")]
-    private partial void LogSubtitleStreamTruncated(string file, int stream, long limit);
+    private partial void LogSubtitleStreamTruncated(Riven.MaskedPath file, int stream, long limit);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Subtitle sidecar {File} is not UTF-8; reading it as {Charset}")]
-    private partial void LogSidecarDecoded(string file, string charset);
+    private partial void LogSidecarDecoded(Riven.MaskedPath file, string charset);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not delete the subtitle extraction directory {Directory}")]
     private partial void LogSubtitleOutputsNotDeleted(Exception ex, string directory);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Subtitle scan of {File} incomplete: a file operation failed")]
-    private partial void LogSubtitleScanFailed(Exception ex, string file);
+    private partial void LogSubtitleScanFailed(Exception ex, Riven.MaskedPath file);
 
     /// <summary>
     /// Runs ffmpeg and returns standard output.
@@ -1469,31 +1469,31 @@ internal sealed partial class FFmpegService : IFFmpegService
     private static partial void LogFfmpegRequirementFailed(ILogger logger, string errorMessage);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Fingerprinting [{Start}, {End}] from \"{File}\" (id {Id})")]
-    private static partial void LogFingerprinting(ILogger logger, double start, double end, string file, Guid id);
+    private static partial void LogFingerprinting(ILogger logger, double start, double end, Riven.MaskedPath file, Guid id);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "{Type} scan [{Start}, {End}] of \"{File}\" (id {Id})")]
-    private static partial void LogDetectionScan(ILogger logger, CacheEntryType type, double start, double end, string file, Guid id);
+    private static partial void LogDetectionScan(ILogger logger, CacheEntryType type, double start, double end, Riven.MaskedPath file, Guid id);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "HEVC slice errors in \"{File}\" (id {Id}), decoding again with frame threads")]
-    private static partial void LogSliceThreadsRetried(ILogger logger, string file, Guid id);
+    private static partial void LogSliceThreadsRetried(ILogger logger, Riven.MaskedPath file, Guid id);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Hardware decode of \"{File}\" (id {Id}) exited with code {ExitCode}, decoding again in software")]
-    private static partial void LogHardwareDecodeFailed(ILogger logger, string file, Guid id, int exitCode);
+    private static partial void LogHardwareDecodeFailed(ILogger logger, Riven.MaskedPath file, Guid id, int exitCode);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Hardware decode of \"{File}\" (id {Id}) failed ({Reason}), decoding again in software")]
-    private static partial void LogHardwareDecodeBroke(ILogger logger, string file, Guid id, string reason);
+    private static partial void LogHardwareDecodeBroke(ILogger logger, Riven.MaskedPath file, Guid id, string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Could not probe \"{File}\" for hardware decode, scanning in software")]
-    private partial void LogHardwareDecodeProbeFailed(Exception ex, string file);
+    private partial void LogHardwareDecodeProbeFailed(Exception ex, Riven.MaskedPath file);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Chromaprint returned {Count} points for \"{Path}\"")]
-    private static partial void LogChromaprintReturnedPoints(ILogger logger, int count, string path);
+    private static partial void LogChromaprintReturnedPoints(ILogger logger, int count, Riven.MaskedPath path);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Failed to probe audio duration for {File}")]
-    private static partial void LogAudioDurationProbeFailed(ILogger logger, Exception ex, string file);
+    private static partial void LogAudioDurationProbeFailed(ILogger logger, Exception ex, Riven.MaskedPath file);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Failed to probe preferred audio language {Language} for {File}; using FFmpeg's default audio stream selection")]
-    private static partial void LogPreferredAudioLanguageProbeFailed(ILogger logger, Exception ex, string file, string language);
+    private static partial void LogPreferredAudioLanguageProbeFailed(ILogger logger, Exception ex, Riven.MaskedPath file, string language);
 
     /// <summary>
     /// The audio stream a fingerprint is taken from.

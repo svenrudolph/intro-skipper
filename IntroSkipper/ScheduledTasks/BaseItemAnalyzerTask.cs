@@ -684,6 +684,13 @@ public partial class BaseItemAnalyzerTask(
                     continue;
                 }
 
+                // Fork: a .strm file is a link, not media. The Riven path analyzes it just in time.
+                if (Riven.StrmTarget.IsStrm(item))
+                {
+                    LogSkippingStrm(_logger, candidate.Name, candidate.EpisodeId);
+                    continue;
+                }
+
                 var decision = candidate.Category == QueuedMediaCategory.Movie
                     ? policy.EvaluateMovie(candidate.Name, path)
                     : policy.EvaluateSeries(candidate.SeriesName, path);
@@ -1239,6 +1246,9 @@ public partial class BaseItemAnalyzerTask(
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Skipping {Name} ({Id}): file not found or not probed yet")]
     private static partial void LogSkippingUnavailableFile(ILogger logger, string name, Guid id);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Skipping {Name} ({Id}): .strm episodes are analyzed by the Riven path")]
+    private static partial void LogSkippingStrm(ILogger logger, string name, Guid id);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Skipping excluded item {Name}: matched {RuleLabel}")]
     private static partial void LogSkippingExcludedItem(ILogger logger, string name, string ruleLabel);

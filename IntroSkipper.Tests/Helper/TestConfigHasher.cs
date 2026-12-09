@@ -51,6 +51,21 @@ public sealed class TestConfigHasher
         nameof(PluginConfiguration.AutoSkipCredits),
         nameof(PluginConfiguration.SkipButtonVisibleSeconds),
         nameof(PluginConfiguration.EnableMainMenu),
+
+        // Fork: the Riven path never runs in the regular passes these hashes describe.
+        nameof(PluginConfiguration.RivenEnabled),
+        nameof(PluginConfiguration.RivenLookahead),
+        nameof(PluginConfiguration.RivenMaximumReadSeconds),
+        nameof(PluginConfiguration.RivenReferenceWindowSeconds),
+        nameof(PluginConfiguration.RivenMatchThreshold),
+        nameof(PluginConfiguration.RivenMaximumBitDifferences),
+        nameof(PluginConfiguration.RivenStopBufferSeconds),
+        nameof(PluginConfiguration.RivenPremiumizeApiKey),
+        nameof(PluginConfiguration.RivenFairUseThreshold),
+        nameof(PluginConfiguration.RivenCreditsSeries),
+        nameof(PluginConfiguration.RivenRemoveOtherIntroSegments),
+        nameof(PluginConfiguration.RivenRetryMinutes),
+        nameof(PluginConfiguration.RivenWriteRuntime),
     ];
 
     [Fact]

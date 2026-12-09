@@ -558,6 +558,66 @@ export const configSchema = {
             "Higher compression reduces disk usage but increases CPU time during analysis. " +
             "Changing this only affects newly cached data.",
     },
+    // Riven (fork): just-in-time analysis of .strm episodes
+    RivenEnabled: {
+        kind: "checkbox",
+        label: "Analyze .strm episodes when an earlier episode starts playing",
+        description:
+            "When an episode starts, the next .strm episodes of its series are analyzed through their stream address, reading only until the theme is found. Regular passes never read .strm files.",
+    },
+    RivenLookahead: { kind: "number", label: "Episodes to analyze ahead", min: 0, max: 10, step: 1 },
+    RivenMaximumReadSeconds: {
+        kind: "number",
+        label: "Most seconds read while looking for an intro",
+        min: 30,
+        max: 1200,
+        step: 1,
+        description: "With a season reference, reading stops as soon as the theme has matched. Nothing found by then records no intro.",
+    },
+    RivenReferenceWindowSeconds: {
+        kind: "number",
+        label: "Seconds read from an episode without a season reference",
+        min: 60,
+        max: 1200,
+        step: 1,
+    },
+    RivenMatchThreshold: {
+        kind: "number",
+        label: "Share of theme points that must match",
+        min: 0.2,
+        max: 0.95,
+        step: 0.05,
+    },
+    RivenMaximumBitDifferences: { kind: "number", label: "Bits a theme point may differ in", min: 0, max: 16, step: 1 },
+    RivenStopBufferSeconds: { kind: "number", label: "Seconds read past the theme before stopping", min: 0, max: 60, step: 1 },
+    RivenPremiumizeApiKey: {
+        kind: "text",
+        label: "Premiumize API key (fair-use guard)",
+        description: "Used only to read limit_used from /api/account/info, at most once an hour. Empty turns the guard off.",
+    },
+    RivenFairUseThreshold: {
+        kind: "number",
+        label: "Pause analysis at Premiumize limit_used",
+        min: 0,
+        max: 1,
+        step: 0.01,
+    },
+    RivenCreditsSeries: {
+        kind: "text",
+        label: "Series whose credits are analyzed",
+        placeholder: "The Office (US), Parks and Recreation",
+        description: "Comma-separated series names or ids. Credits read the end of each episode, so they are off unless listed.",
+    },
+    RivenRemoveOtherIntroSegments: {
+        kind: "checkbox",
+        label: "Remove other providers' intros once an episode has its own",
+        description: "Keeps one Intro segment per episode. Episodes not analyzed yet keep the other provider's intro as a fallback.",
+    },
+    RivenRetryMinutes: { kind: "number", label: "Minutes before a failed episode is tried again", min: 1, step: 1 },
+    RivenWriteRuntime: {
+        kind: "checkbox",
+        label: "Write the probed runtime back to Jellyfin when it has none",
+    },
 } as const satisfies FieldSchema;
 
 export type ConfigSchema = typeof configSchema;
